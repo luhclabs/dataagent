@@ -1,0 +1,11 @@
+# Copy this file to `.mcp.yaml` (in this directory or `~/.dataagent/.mcp.yaml`)
+# and provide OPENMETADATA_MCP_URL / OPENMETADATA_TOKEN in `.env`.
+#
+# Keep the server key short (`om`) so every discovered tool name
+# `mcp__<scope>__om__<tool>` stays within DataAgent's 64-character limit.
+mcpServers:
+  om:
+    type: http
+    url: $env{OPENMETADATA_MCP_URL}
+    headers:
+      Authorization: Bearer $env{OPENMETADATA_TOKEN}

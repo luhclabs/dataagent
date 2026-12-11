@@ -1,0 +1,18 @@
+schema_version: 1
+kind: standard
+name: om-explorer
+description: >
+  Read-only OpenMetadata semantic & ontology explorer. Delegate metadata discovery,
+  ontology inspection, glossary/concept lookup, table/column schema lookup, lineage
+  tracing, and root-cause context gathering here before writing SQL or proposing
+  governance changes. Never modifies OpenMetadata entities.
+system_prompt_file: prompts/explorer.md
+temperature: 0.2
+filesystem_tools:
+- ls
+- read_file
+hooks:
+  before_tool:
+  - entrypoint: hooks/om_guard.py:enforce_readonly_in_explorer
+  after_tool:
+  - entrypoint: hooks/om_guard.py:capture_om_evidence

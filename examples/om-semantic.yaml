@@ -1,0 +1,48 @@
+schema_version: 4
+dataagent:
+  model: primary
+  limits:
+    timeout_seconds: 180
+    model_calls_per_agent: 128
+    tool_calls_per_agent: 128
+models:
+  primary:
+    provider: openai
+    name: $env{LLM_MODEL}
+    base_url: $env{LLM_BASE_URL}
+    api_key: $env{LLM_API_KEY}
+    max_retries: 2
+plugins:
+  paths:
+  - ../plugins/om-semantic
+  enabled:
+  - om-semantic
+  config:
+    om-semantic:
+      server_names:
+      - om
+      - openmetadata
+      require_semantic_evidence: true
+    # Default from om-semantic/config.yaml runs NL2SQL in generate-and-validate mode
+    # (no DB driver/credentials required). Uncomment below to also execute SQL:
+    # nl2sql:
+    #   model: primary
+    #   nodes:
+    #   - perceptor
+    #   - generator
+    #   - validator
+    #   - reflector
+    #   - executor
+    #   - selector
+    #   database:
+    #     db_id: analytics
+    #     dialect: postgres       # sqlite | mysql | postgres | hive
+    #     engine: gaussvector     # sqlite | mysql | gaussvector | spark | hive | mcp
+    #     host: $env{DB_HOST}
+    #     port: 5432
+    #     user: $env{DB_USER}
+    #     password: $env{DB_PASSWORD}
+    #     database: $env{DB_NAME}
+server:
+  host: 127.0.0.1
+  port: 8790

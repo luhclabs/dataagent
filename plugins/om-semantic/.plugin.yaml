@@ -1,0 +1,27 @@
+schema_version: 3
+id: om-semantic
+requires:
+- nl2sql
+defaults_file: config.yaml
+system_prompt_file: prompts/routing.md
+skills:
+- skills
+subagents:
+- subagents/om-explorer.yaml
+tools:
+  save_semantic_context:
+    entrypoint: tools/semantic_context.py:save_semantic_context
+  inspect_semantic_context:
+    entrypoint: tools/semantic_context.py:inspect_semantic_context
+hooks:
+  after_tool:
+  - entrypoint: hooks/om_guard.py:capture_om_evidence
+hitl:
+  enabled: true
+  instructions: prompts/hitl.md
+  policies:
+  - id: om_write_guard
+    version: '1'
+    at: before_tool
+    handler: hitl/write_guard.py:OpenMetadataWriteGuard
+    params: {}

@@ -1,84 +1,63 @@
-<h1 align="center">DataAgent</h1>
+# OpenMetadata 2.1.1 本地环境
 
-<p align="center">
-  <strong>An enterprise-grade data agent</strong><br />
-  Ask questions in natural language and keep results, generated files, and execution traces in the session.
-</p>
+Compose 项目名为 `openmetadata-docker-211`。配置来自 [OpenMetadata 2.1.1 官方发布](https://github.com/open-metadata/OpenMetadata/releases/tag/2.1.1-release)。MySQL、Elasticsearch 和 Airflow 使用此项目独立的 Docker 命名卷。
 
-<p align="center">
-  <strong>English</strong> · <a href="README_zh.md">简体中文</a>
-</p>
+## 地址和凭据
 
-<p align="center">
-  <a href="docs/en/quick-start.md"><strong>Quick start</strong></a> ·
-  <a href="docs/en/index.md"><strong>Use and integration</strong></a> ·
-  <a href="docs/development/index.md"><strong>Developer docs</strong></a> ·
-  <a href="CONTRIBUTING.md"><strong>Contributing</strong></a> ·
-  <a href="https://datagallery.cn/docs"><strong>Online docs</strong></a>
-</p>
+| 服务 | 宿主机地址 | Compose 网络内地址 | 用户名 | 密码 | 用途 |
+| --- | --- | --- | --- | --- | --- |
+| OpenMetadata | http://localhost:8585 | `http://openmetadata-server:8585` | `admin@open-metadata.org` | `admin` | Web 登录，API 路径为 `/api` |
+| OpenMetadata 健康检查 | http://localhost:8586/healthcheck | `http://openmetadata-server:8586/healthcheck` | 无 | 无 | 健康检查 |
+| MySQL | `localhost:3306` | `mysql:3306` | `root` | `password` | 数据库管理 |
+| MySQL | `localhost:3306` | `mysql:3306` | `openmetadata_user` | `openmetadata_password` | `openmetadata_db` |
+| MySQL | `localhost:3306` | `mysql:3306` | `airflow_user` | `airflow_pass` | `airflow_db` |
+| MySQL | `localhost:3306` | `mysql:3306` | `retail_ask` | `password` | `bank_retail_deposits_demo.*` 只读（`SELECT`），账号允许从任意主机连接（`%`） |
+| Elasticsearch | http://localhost:9200 | `http://elasticsearch:9200` | 无 | 无 | HTTP API，认证已关闭 |
+| Elasticsearch 传输端口 | `localhost:9300` | `elasticsearch:9300` | 无 | 无 | 节点传输协议 |
+| Airflow（Ingestion） | http://localhost:8080 | `http://ingestion:8080` | `admin` | `admin` | Web 登录和采集 API |
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2563eb" alt="Apache 2.0 license" /></a>
-  <a href="docs/development/setup.md"><img src="https://img.shields.io/badge/Python-3.11--3.12-3776ab?logo=python&amp;logoColor=white" alt="Python 3.11 and 3.12" /></a>
-  <a href="docs/en/guides/deploy-source.md"><img src="https://img.shields.io/badge/deployment-self--hosted-15803d" alt="Self-hosted deployment" /></a>
-  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-be185d" alt="Pull requests welcome" /></a>
-  <br />
-  <a href="docs/en/reference/rest-api.md"><img src="https://img.shields.io/badge/AG--UI-event%20stream-6f42c1" alt="AG-UI event stream" /></a>
-  <a href="docs/en/guides/tui.md"><img src="https://img.shields.io/badge/Ink-terminal%20UI-0f766e" alt="Ink terminal UI" /></a>
-</p>
+`execute-migrate-all` 是一次性数据库初始化任务，成功后以状态码 0 退出。
 
-<p align="center">
-  <a href="docs/assets/readme/gui-demo.gif"><img src="docs/assets/readme/gui-demo.gif" alt="DataAgent Web workbench demo in light mode" width="100%" /></a><br />
-  <sub>Web workbench demo · <a href="docs/en/guides/web.md">Web workbench guide</a></sub>
-</p>
+## 常用命令
 
-## Core capabilities
+在本目录执行。
 
-- **Self-hosted deployment and multi-model support.** Run DataAgent on your own machine or server. Configure the default model and models for individual tools in [the server configuration](docs/en/guides/configuration.md).
-- **Data and business context.** Give the agent [local input directories](docs/en/guides/inputs.md) for file analysis, enable [NL2SQL](examples/nl2sql-entry.yaml) for database questions, or connect an external [semantic service](docs/en/guides/integrate/extensions/semantic-service.md).
-- **Reusable outputs and execution records.** Resume a [session](docs/en/guides/sessions-and-outputs.md) to follow up or retrieve its files. Use the [logs and traces](docs/development/architecture/observability.md) to inspect model and tool calls.
-
-## Quick start
-
-On Linux, install Git, Node.js 22.12+, and uv, then start from source:
-
-```bash
-git clone https://gitcode.com/datagallery/dataagent.git
-cd dataagent
-./deploy.sh
+```sh
+docker compose up -d
+docker compose ps -a
+docker compose logs -f
+docker compose stop
 ```
 
-Set `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_API_KEY` for your OpenAI-compatible model in the project's `.env`, then run `./deploy.sh restart`. Open the workbench URL printed by the script (defaults to `http://127.0.0.1:3000/data-tasks`), or run `./deploy.sh tui` to ask your first question from a terminal.
+需要清空本环境时，运行 `docker compose down --volumes`，再运行 `docker compose up -d`。这会删除本项目的数据库、索引和 Airflow 数据。
 
-Use `./deploy.sh status` to check service health and `./deploy.sh logs` to follow the logs.
+## 验证样例库的只读登录
 
-[Manual setup for Windows and macOS](docs/en/guides/deploy-source.md) · [Get the Server wheel and TUI package](docs/en/guides/deploy-packages.md#get-artifacts)
+从项目根目录执行。密码提示出现时输入 `retail_ask` 的密码。
 
-## How a data task runs
+```sh
+docker compose -f openmetadata-compose/docker-compose.yml \
+  exec mysql mysql --protocol=TCP --host=127.0.0.1 \
+  --user=retail_ask --password --database=bank_retail_deposits_demo \
+  --execute='SELECT CURRENT_USER();'
+```
 
-1. **Define the task.** Ask a question in natural language using the inputs and tools configured on the server.
-2. **Run the analysis.** The agent uses the available tools to analyze inputs and saves generated files in the session's output directory.
-3. **Review and follow up.** Open the same session to check the results, retrieve the files, or ask a follow-up question.
+应返回 `retail_ask@%`。当前 MySQL 镜像缺少 `mysql_config_editor`，也没有预置 `retail_ask` 登录配置。仅传入 `--login-path=retail_ask` 时，客户端会按容器用户 `root` 尝试登录。
 
-## Choose an interface
+本地合成样例需要从标准输入批量执行 SQL 时，可以从启动 Codex 的同一个 zsh 终端临时传入密码。输入时终端会隐藏密码。
 
-Use the Web workbench for day-to-day analysis and file previews, or the TUI when working from a terminal or over SSH. Both connect to the same server and can resume its sessions. To integrate the agent into your own application, use [REST and AG-UI](docs/en/reference/rest-api.md), [A2A](docs/en/reference/a2a.md), or the [Python SDK](docs/en/guides/integrate/sdk.md).
+```zsh
+read -rs 'MYSQL_PWD?输入 retail_ask 的密码后回车：'
+printf '\n'
+export MYSQL_PWD
+```
 
-<p align="center">
-  <a href="docs/assets/readme/readme-tui.webp"><img src="docs/assets/readme/readme-tui.webp" alt="DataAgent TUI showing a quarterly order analysis, the CSV write operation, and session status" width="100%" /></a><br />
-  <sub>Run the same analysis from a terminal · <a href="docs/en/guides/tui.md">TUI guide</a></sub>
-</p>
+```sh
+docker compose -f openmetadata-compose/docker-compose.yml \
+  exec -T -e MYSQL_PWD mysql mysql --protocol=TCP --host=127.0.0.1 \
+  --user=retail_ask --database=bank_retail_deposits_demo --batch <<'SQL'
+SELECT CURRENT_USER();
+SQL
+```
 
-## Documentation
-
-| I want to | Start here |
-| --- | --- |
-| Analyze local files or query a database | [Local input directories](docs/en/guides/inputs.md) · [NL2SQL configuration example](examples/nl2sql-entry.yaml) |
-| Resume a conversation or find a generated file | [Sessions and outputs](docs/en/guides/sessions-and-outputs.md) |
-| Integrate an application or extend the tools | [REST and AG-UI](docs/en/reference/rest-api.md) · [A2A](docs/en/reference/a2a.md) · [Python SDK](docs/en/guides/integrate/sdk.md) · [Plugins and MCP](docs/en/guides/integrate/extensions/overview.md) |
-| Configure a model or the server, or troubleshoot | [Configuration](docs/en/reference/configuration-api.md) · [Security](docs/en/concepts/security.md) · [Troubleshooting](docs/en/guides/troubleshooting.md) |
-| Develop DataAgent or migrate from the legacy release | [Developer docs](docs/development/index.md) · [Legacy Python Runtime and CLI migration](docs/development/archive/main-legacy-migration.md) |
-
-The server listens on `127.0.0.1` by default. See the [security guide](docs/en/concepts/security.md) when deploying it for access from other machines.
-
-[Contributing](CONTRIBUTING.md) · [Community and examples](docs/en/community/index.md) · [Apache-2.0](LICENSE)
+从该终端启动 Codex，即可让它用同一条命令将查询送入 MySQL。结束后执行 `unset MYSQL_PWD`。环境变量方式仅用于本地合成样例。
